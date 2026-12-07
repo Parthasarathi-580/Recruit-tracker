@@ -1,5 +1,7 @@
 node_modules
 dist
 *.local.json
-server/data/db.json
 .env
+backend/db.sqlite3
+__pycache__/
+.venv/
