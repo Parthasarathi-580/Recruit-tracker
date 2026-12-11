@@ -3,6 +3,11 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path("auth/csrf", views.auth_csrf),
+    path("auth/register", views.auth_register),
+    path("auth/login", views.auth_login),
+    path("auth/logout", views.auth_logout),
+    path("auth/me", views.auth_me),
     path("meta", views.meta),
     path("jobs", views.jobs),
     path("jobs/<str:job_id>", views.job_detail),

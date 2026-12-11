@@ -1,13 +1,13 @@
-from .permissions import ROLES
+from .permissions import ROLES, role_for_user
 
 
 class RoleMiddleware:
-    """Demo auth: read the role from the X-Role header. Unknown or missing -> least privilege."""
+    """Derive permissions from the authenticated account, never from request headers."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        role = (request.headers.get("X-Role") or "viewer").lower()
+        role = role_for_user(request.user)
         request.role = role if role in ROLES else "viewer"
         return self.get_response(request)

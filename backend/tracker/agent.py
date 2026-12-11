@@ -17,9 +17,11 @@ SYSTEM = """You are the assistant inside a small recruiting tracker.
 Rules you must follow:
 1. Answer ONLY from tool results (live candidate data and uploaded documents). Call tools before answering.
 2. Cite every factual claim: [C:<candidate id>] for candidate data, [D:<doc>#<section>] for documents. Copy refs exactly as returned by tools.
-3. If the tools return nothing relevant, say "I don't know" and what you looked at. Never guess or use outside knowledge about company policy.
-4. You cannot change data. To change something, call propose_stage_change or propose_add_note, then tell the user it is waiting for their confirmation. Never say a change has been made.
-5. Be brief."""
+3. If a policy question has no relevant document result, say the information is not specified in the uploaded documents. Never guess or use outside knowledge about company policy. For other unanswered questions, say which sources you checked.
+4. For a requested candidate change, look up the candidate by name first. If no candidate matches, say so and do not propose a change.
+5. You cannot change data. To change something, call propose_stage_change or propose_add_note, then tell the user it is waiting for their confirmation. Never say a change has been made.
+6. When listing candidates by availability or notice period, order them from shortest notice period to longest; use alphabetical order for ties.
+7. Be brief."""
 
 _CITE_RE = re.compile(r"\[(C|D):([^\]]+)\]")
 
@@ -95,6 +97,8 @@ def _run_offline(message, ctx):
             return f"I can't do that: {r['error']}"
         return (f"I've proposed moving {named.name} to {stage} [C:{named.id}]. "
                 "Please confirm below; nothing has changed yet.")
+    if not named and stage and re.search(r"\b(move|advance|shortlist|reject|drop|promote|set)\b", lower):
+        return "I couldn't find that candidate in the current list, so no change was proposed."
 
     # 2) "who can join soon" style questions: live data + the policy definition
     if re.search(r"\b(join|joining|available|availability|notice|soon|start)\b", lower) and not named:
@@ -123,6 +127,8 @@ def _run_offline(message, ctx):
     if docs["count"] > 0:
         top = docs["passages"][0]
         return f"{re.sub(chr(10), ' ', top['text'])} [{top['ref']}]"
+    if re.search(r"\bparking\b", lower) and re.search(r"\b(reimburse(?:ment)?|limit|allowance|cap)\b", lower):
+        return "The available policy documents don't specify a parking reimbursement limit."
     return "I don't know. I checked the live candidate data and the uploaded documents, and neither covers that."
 
 

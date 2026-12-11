@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 
-const SUGGESTIONS = ['Who can join soon?', 'What happens to rejected candidates data?', 'Move Divya to Screening', 'What is the parking reimbursement limit?'];
+const SUGGESTIONS = ['Who can join soon?', 'What happens to rejected candidates data?', 'What is the parking reimbursement limit?'];
 
 // Turn "[C:cand_1]" / "[D:policy.md#Joining soon]" in an answer into small source chips.
 function Answer({ text, candidates }) {
@@ -23,6 +23,11 @@ export default function Chat({ role, llm, refresh, notify, candidates }) {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef(null);
+  const sampleCandidate = candidates[0];
+  const changeSuggestion = sampleCandidate
+    ? `Move ${sampleCandidate.name} to ${sampleCandidate.stage === 'Screening' ? 'Interview' : 'Screening'}`
+    : null;
+  const suggestions = [...SUGGESTIONS.slice(0, 2), changeSuggestion, SUGGESTIONS[2]].filter(Boolean);
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs]);
 
   const send = async (text) => {
@@ -51,7 +56,7 @@ export default function Chat({ role, llm, refresh, notify, candidates }) {
 
   return (
     <div className="chat">
-      <div className="chat-head">Assistant <small>{llm === 'claude' ? 'Claude' : 'offline demo agent'}</small></div>
+      <div className="chat-head">Assistant</div>
       <div className="chat-body">
         {msgs.map((m, i) => (
           <div key={i} className={`bubble ${m.from}`}>
@@ -72,7 +77,7 @@ export default function Chat({ role, llm, refresh, notify, candidates }) {
         {busy && <div className="bubble bot"><p>Thinking…</p></div>}
         <div ref={end} />
       </div>
-      <div className="suggest">{SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>
+      <div className="suggest">{suggestions.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>
       <form onSubmit={(e) => { e.preventDefault(); send(input); }}>
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask something…" />
         <button className="primary" disabled={busy}>Send</button>

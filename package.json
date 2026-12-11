@@ -2,9 +2,15 @@
   "name": "recruit-tracker",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "install:client": "npm --prefix client install",
     "dev:client": "npm --prefix client run dev",
-    "build": "npm --prefix client run build"
+    "dev:backend": "node scripts/run-backend.js runserver",
+    "migrate": "node scripts/run-backend.js migrate",
+    "seed": "node scripts/run-backend.js seed_demo",
+    "test:backend": "node scripts/run-backend.js test",
+    "build": "npm --prefix client run build",
+    "check": "npm run test:backend && npm run build"
   }
 }

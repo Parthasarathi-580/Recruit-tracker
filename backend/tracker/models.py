@@ -1,5 +1,6 @@
 import secrets
 
+from django.conf import settings
 from django.db import models
 
 STAGES = ["Applied", "Screening", "Interview", "Offer", "Hired", "Rejected"]
@@ -40,6 +41,16 @@ class Job(models.Model):
     def to_dict(self):
         return {"id": self.id, "title": self.title, "department": self.department,
                 "status": self.status, "createdAt": self.created_at.isoformat()}
+
+
+class UserRole(models.Model):
+    ROLES = [(role, role.title()) for role in ("viewer", "recruiter", "admin")]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="role_profile")
+    role = models.CharField(max_length=20, choices=ROLES, default="recruiter")
+
+    def __str__(self):
+        return f"{self.user.username} ({self.role})"
 
 
 class Candidate(models.Model):

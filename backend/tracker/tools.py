@@ -87,6 +87,7 @@ def run_tool(name, args, ctx):
         if isinstance(args.get("maxNoticeDays"), (int, float)):
             # unknown notice (NULL) is NOT treated as "soon": we don't know, so we leave it out
             qs = qs.filter(notice_days__isnull=False, notice_days__lte=args["maxNoticeDays"])
+            qs = qs.order_by("notice_days", "name")
         out = [_view(c) for c in qs]
         ctx.refs.update(c["ref"] for c in out)
         return {"count": len(out), "candidates": out}

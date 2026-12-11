@@ -5,15 +5,17 @@ from functools import wraps
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 from . import agent as agent_module
 from .actions import confirm_action, reject_action
 from .cleaning import EMAIL_RE, clean_candidates_csv
-from .models import STAGES, AuditLog, Candidate, Document, Job
-from .permissions import ROLES, can, check_stage_move
+from .forms import RegistrationForm
+from .models import STAGES, AuditLog, Candidate, Document, Job, UserRole
+from .permissions import ROLES, can, check_stage_move, role_for_user
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -22,20 +24,23 @@ def err(message, status=400):
     return JsonResponse({"error": message}, status=status)
 
 
-def api(view):
-    """Parse the JSON body into request.json and turn bad JSON into a clean 400."""
-    @csrf_exempt
-    @wraps(view)
-    def wrapper(request, *args, **kwargs):
-        request.json = {}
-        if request.body:
-            try:
-                body = json.loads(request.body)
-            except ValueError:
-                return err("Request body is not valid JSON")
-            request.json = body if isinstance(body, dict) else {}
-        return view(request, *args, **kwargs)
-    return wrapper
+def api(view=None, *, require_auth=True):
+    """Parse JSON and require a logged-in user for application endpoints."""
+    def decorate(func):
+        @wraps(func)
+        def wrapper(request, *args, **kwargs):
+            if require_auth and not request.user.is_authenticated:
+                return err("Authentication required", 401)
+            request.json = {}
+            if request.body:
+                try:
+                    body = json.loads(request.body)
+                except ValueError:
+                    return err("Request body is not valid JSON")
+                request.json = body if isinstance(body, dict) else {}
+            return func(request, *args, **kwargs)
+        return wrapper
+    return decorate(view) if view else decorate
 
 
 def forbid(request, permission):
@@ -51,6 +56,68 @@ def not_allowed():
 
 def _notice(value):
     return None if value is None or value == "" else int(value)
+
+
+# ---------------- authentication ----------------
+def _auth_user_data(user):
+    return {"username": user.get_username(), "role": role_for_user(user)}
+
+
+@ensure_csrf_cookie
+def auth_csrf(request):
+    if request.method != "GET":
+        return not_allowed()
+    return JsonResponse({"ok": True})
+
+
+@api(require_auth=False)
+def auth_register(request):
+    if request.method != "POST":
+        return not_allowed()
+    form = RegistrationForm(request.json)
+    if not form.is_valid():
+        errors = {
+            field: [str(message) for message in messages]
+            for field, messages in form.errors.items()
+        }
+        return JsonResponse({"error": "Please correct the registration details.", "errors": errors}, status=400)
+    with transaction.atomic():
+        user = form.save()
+        UserRole.objects.create(user=user, role="recruiter")
+    login(request, user)
+    return JsonResponse({"user": _auth_user_data(user)}, status=201)
+
+
+@api(require_auth=False)
+def auth_login(request):
+    if request.method != "POST":
+        return not_allowed()
+    username = str(request.json.get("username", "")).strip()
+    password = request.json.get("password", "")
+    if not username or not isinstance(password, str) or not password:
+        return err("Username and password are required.")
+    user = authenticate(request, username=username, password=password)
+    if user is None:
+        return err("Invalid username or password.", 401)
+    login(request, user)
+    return JsonResponse({"user": _auth_user_data(user)})
+
+
+@api(require_auth=False)
+def auth_logout(request):
+    if request.method != "POST":
+        return not_allowed()
+    logout(request)
+    return JsonResponse({"ok": True})
+
+
+@api(require_auth=False)
+def auth_me(request):
+    if request.method != "GET":
+        return not_allowed()
+    if not request.user.is_authenticated:
+        return JsonResponse({"user": None})
+    return JsonResponse({"user": _auth_user_data(request.user)})
 
 
 # ---------------- meta ----------------

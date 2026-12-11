@@ -2,6 +2,35 @@ node_modules
 dist
 *.local.json
 .env
+.env.*
+!.env.example
 backend/db.sqlite3
 __pycache__/
+*.py[cod]
+*.sqlite3
+coverage/
+.coverage
+.pytest_cache/
+.DS_Store
+.idea/
+.vscode/
 .venv/
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# React
+node_modules/
+dist/
+
+# Environment
+.env
+.env.*
+
+# Database
+*.sqlite3
+*.db
+
+# IDE
+.vscode/
