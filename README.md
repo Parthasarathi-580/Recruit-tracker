@@ -50,7 +50,7 @@ python manage.py runserver
 
 Copy `.env.example` values into your shell or deployment environment. The application does not require a `.env` package; Django reads process environment variables directly.
 
-Development with hot reload: run `python manage.py runserver` in `backend/` and `npm run dev` in `client/` (Vite on http://localhost:5173 proxies `/api` to Django).
+Development with hot reload: run `python manage.py runserver` in `backend/` and `npm run dev` in `client/` (Vite on http://127.0.0.1:8000/ proxies `/api` to Django).
 
 Optional, for the real LLM: `export ANTHROPIC_API_KEY=...` before starting the server (`ANTHROPIC_MODEL` overrides the model name). Without a key the chat header shows "offline demo agent".
 
